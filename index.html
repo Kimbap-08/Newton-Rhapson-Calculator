@@ -1,116 +1,475 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Newton Rhapson Calculator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Newton-Raphson Calculator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.8.1/math.min.js"></script>
     <style>
-        @keyframes floatAcross {
-            from { translate: -18px 4px; }
-            to { translate: 18px -4px; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #20242a; background: #f5f7fa; font-family: Arial, sans-serif; }
+        header { position: relative; overflow: hidden; padding: 48px 20px; text-align: center; background: #f4f4f4; border-bottom: 1px solid #ddd; }
+        header h1 { position: relative; z-index: 1; margin: 0; font: 700 2.4rem 'Courier New', monospace; color: #111; }
+        .math-pattern { position: absolute; inset: 0; overflow: hidden; color: #4b5563; opacity: .48; pointer-events: none; }
+        .math-pattern span { position: absolute; white-space: nowrap; animation: drift var(--speed, 7s) ease-in-out infinite alternate; will-change: transform; }
+        .math-pattern span:nth-child(1) { left: 3%; top: 12%; --speed: 5s; }
+        .math-pattern span:nth-child(2) { left: 18%; top: 66%; --speed: 7s; font-size: 1.1rem; }
+        .math-pattern span:nth-child(3) { left: 35%; top: 10%; --speed: 6s; filter: blur(1px); }
+        .math-pattern span:nth-child(4) { left: 52%; top: 67%; --speed: 8s; }
+        .math-pattern span:nth-child(5) { left: 73%; top: 13%; --speed: 5.5s; filter: blur(1px); }
+        .math-pattern span:nth-child(6) { left: 88%; top: 65%; --speed: 6.5s; }
+        .math-pattern span:nth-child(7) { left: 7%; top: 43%; --speed: 8.5s; filter: blur(.6px); }
+        .math-pattern span:nth-child(8) { left: 39%; top: 72%; --speed: 5.8s; }
+        .math-pattern span:nth-child(9) { left: 64%; top: 38%; --speed: 7.5s; }
+        .math-pattern span:nth-child(10) { left: 83%; top: 42%; --speed: 6s; filter: blur(.8px); }
+        .math-pattern span:nth-child(11) { left: 26%; top: 22%; --speed: 9s; }
+        .math-pattern span:nth-child(12) { left: 57%; top: 14%; --speed: 6.8s; }
+        @keyframes drift { from { transform: translate3d(-28px, 8px, 0) rotate(-3deg); } to { transform: translate3d(28px, -8px, 0) rotate(3deg); } }
+        main { width: calc(100% - 48px); margin: 32px 24px 56px; }
+        .calculator-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, .8fr); gap: 20px; align-items: start; }
+        .left-column { min-width: 0; }
+        .card { padding: 26px; margin-bottom: 22px; background: white; border: 1px solid #e0e5eb; border-radius: 12px; box-shadow: 0 5px 20px #172b4d0b; }
+        h2 { margin: 0 0 20px; font-size: 1.25rem; }
+        .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .field { display: flex; flex-direction: column; gap: 7px; }
+        .field.full { grid-column: 1 / -1; }
+        label { font-weight: 600; font-size: .95rem; }
+        input, select { width: 100%; padding: 11px 12px; border: 1px solid #bdc6d1; border-radius: 7px; font: inherit; background: #fff; }
+        input:focus, select:focus { outline: 3px solid #bfdbfe; border-color: #2563eb; }
+        .function-tools { padding: 14px; border: 1px solid #e0e5eb; border-radius: 8px; background: #f8fafc; }
+        .category-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+        .category-tab { padding: 8px 12px; color: #334155; background: #e8edf3; font-size: .9rem; }
+        .category-tab:hover, .category-tab[aria-selected="true"] { color: #fff; background: #1769aa; }
+        .category-panel { display: flex; flex-wrap: wrap; gap: 8px; }
+        .category-panel[hidden] { display: none; }
+        .math-token { padding: 8px 11px; color: #17456c; background: #e8f2fb; border: 1px solid #c9dff2; border-radius: 6px; font: 600 .95rem 'Courier New', monospace; }
+        .math-token:hover { background: #d5e9f8; }
+        .function-tools .hint { margin-top: 10px; }
+        .derived-preview { padding: 14px 16px; margin-top: 12px; color: #102b45; background: #e2effb; border: 1px solid #9fc2e2; border-left: 5px solid #075ea8; border-radius: 6px; }
+        .derived-preview p { margin: 4px 0; overflow-wrap: anywhere; font: 600 1.08rem/1.55 'Courier New', monospace; }
+        .check-row { display: flex; align-items: center; gap: 9px; margin-top: 2px; }
+        .check-row input { width: auto; }
+        .check-row label { font-weight: 500; }
+        .hint { margin: 0; color: #626b78; font-size: .88rem; line-height: 1.45; }
+        button { padding: 11px 18px; color: white; background: #1769aa; border: 0; border-radius: 7px; font: 700 1rem inherit; cursor: pointer; }
+        button:hover { background: #10568f; }
+        #message { display: none; padding: 13px 15px; margin: 18px 0 0; border-radius: 7px; line-height: 1.45; }
+        #message.error { display: block; color: #842029; background: #f8d7da; }
+        #message.success { display: block; color: #0f5132; background: #d1e7dd; }
+        .math-line { padding: 9px 11px; margin: 7px 0; overflow-wrap: anywhere; color: #172b43; background: #f0f5fa; border: 1px solid #d4e0eb; border-radius: 5px; font: 600 1.05rem/1.65 'Courier New', monospace; }
+        #analysisCard { border: 2px solid #a9bfd3; }
+        #analysisCard hr { margin: 18px 0; border: 0; border-top: 2px solid #c4d1de; }
+        .test-result { padding: 12px 14px; margin-top: 12px; border-radius: 7px; font-weight: 700; }
+        .test-result.pass { color: #0f5132; background: #d1e7dd; }
+        .test-result.fail { color: #842029; background: #f8d7da; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        th, td { padding: 11px 12px; border-bottom: 1px solid #e3e7ec; text-align: right; white-space: nowrap; }
+        th { color: #263547; background: #f0f4f8; font-size: .9rem; }
+        th:first-child, td:first-child { text-align: center; }
+        .solution-panel { padding: 16px; background: #f7f9fc; border: 1px solid #d4deea; border-radius: 8px; }
+        .solution-panel h3 { margin: 0 0 12px; color: #20384f; font-size: 1.05rem; }
+        .solution-steps { display: grid; gap: 10px; max-height: 560px; overflow-y: auto; }
+        .solution-step { padding: 11px 12px; background: #fff; border: 1px solid #dce4ed; border-radius: 6px; font: 500 .9rem/1.55 'Courier New', monospace; overflow-wrap: anywhere; }
+        .solution-step strong { display: block; margin-bottom: 4px; color: #17456c; font: 700 .9rem Arial, sans-serif; }
+        .solution-step.latest { background: #e8f5e9; border-color: #218838; box-shadow: inset 3px 0 #218838; }
+        .solution-line.answer { font-weight: 800; }
+        .solution-step.latest .solution-line.answer { display: inline-block; padding: 3px 7px; color: #14532d; background: #bfe6c8; border-radius: 4px; font-size: 1rem; }
+        td.latest-x0 { color: #14532d; background: #bfe6c8; outline: 2px solid #218838; outline-offset: -2px; font-weight: 800; }
+        #resultsCard[hidden], #analysisCard[hidden], #absoluteErrorField[hidden], #maxField[hidden] { display: none; }
+        @media (max-width: 650px) {
+            header h1 { font-size: 1.7rem; }
+            .grid { grid-template-columns: 1fr; }
+            .field.full { grid-column: auto; }
+            .card { padding: 20px 16px; }
         }
-
-        .math-pattern span {
-            position: absolute;
-            animation: floatAcross var(--speed, 8s) ease-in-out infinite alternate;
-        }
-        .math-pattern span:nth-child(1) { left: 3%; top: 12%; transform: rotate(-8deg); }
-        .math-pattern span:nth-child(2) { left: 20%; top: 58%; transform: rotate(5deg); }
-        .math-pattern span:nth-child(3) { left: 39%; top: 9%; transform: rotate(-4deg); }
-        .math-pattern span:nth-child(4) { left: 57%; top: 62%; transform: rotate(7deg); }
-        .math-pattern span:nth-child(5) { left: 81%; top: 12%; transform: rotate(-6deg); }
-        .math-pattern span:nth-child(6) { left: 8%; top: 72%; transform: rotate(4deg); }
-        .math-pattern span:nth-child(7) { left: 48%; top: 76%; transform: rotate(-7deg); }
-        .math-pattern span:nth-child(8) { left: 70%; top: 7%; transform: rotate(5deg); }
-        .math-pattern span:nth-child(9) { left: 13%; top: 34%; transform: rotate(3deg); }
-        .math-pattern span:nth-child(10) { left: 31%; top: 20%; transform: rotate(-5deg); }
-        .math-pattern span:nth-child(11) { left: 63%; top: 28%; transform: rotate(6deg); }
-        .math-pattern span:nth-child(12) { left: 88%; top: 62%; transform: rotate(-4deg); }
-        .math-pattern span:nth-child(13) { left: 36%; top: 73%; transform: rotate(8deg); }
-        .math-pattern span:nth-child(14) { left: 76%; top: 72%; transform: rotate(-7deg); }
-        .math-pattern span:nth-child(15) { left: 52%; top: 18%; transform: rotate(4deg); }
-
-        .math-pattern span:nth-child(3n) { filter: blur(1.5px); opacity: 0.65; }
-        .math-pattern span:nth-child(3n + 1) { font-size: 13px; }
-        .math-pattern span:nth-child(3n + 2) { font-size: 20px; }
-
-        @media (prefers-reduced-motion: reduce) {
-            .math-pattern span { animation: none !important; }
-        }
+        @media (max-width: 900px) { .calculator-layout { grid-template-columns: 1fr; } }
     </style>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
 </head>
-<body style="margin: 0; padding: 0;">
-
-    <div style="
-        position: relative;
-        overflow: hidden;
-        width: 100%;
-        padding: 60px 20px;
-        box-sizing: border-box;
-        text-align: center;
-        background-color: #f4f4f4;
-        border-bottom: 2px solid #e0e0e0;
-    ">
-        <video autoplay loop muted playsinline style="
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            z-index: 0;
-            /* Blend the animation with the white header so its dark equations
-               remain visible while the video's white pixels disappear. */
-            mix-blend-mode: multiply;
-            filter: contrast(1.4);
-            opacity: 0.85;
-        ">
-            <source src="https://www.shutterstock.com/shutterstock/videos/3459715191/preview/stock-footage-animation-of-mathematical-equations-on-white-background-global-science-equations-computing-and.webm" type="video/webm">
-        </video>
-
-        <div class="math-pattern" aria-hidden="true" style="
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            overflow: hidden;
-            color: #666666;
-            font: 16px/1.8 'Geist Mono', monospace;
-            opacity: 0.48;
-            white-space: nowrap;
-            pointer-events: none;
-        ">
-            <span>f(x) = 0</span>
-            <span style="--speed: 11s">x(n+1) = x(n) - f(x)/f'(x)</span>
-            <span style="--speed: 9s">sum(x^2 + y^2)</span>
-            <span style="--speed: 13s">lim h -> 0</span>
-            <span style="--speed: 10s">sqrt(x + 1)</span>
-            <span style="--speed: 12s">(x - 3)/(3 - x) = 2</span>
-            <span style="--speed: 8s">f'(x) = 2x + 5</span>
-            <span style="--speed: 14s">integral (x^2 + 1) dx</span>
-            <span style="--speed: 10s">y = mx + b</span>
-            <span style="--speed: 12s">a^2 + b^2 = c^2</span>
-            <span style="--speed: 9s">delta y / delta x</span>
-            <span style="--speed: 15s">x^3 - 4x + 1 = 0</span>
-            <span style="--speed: 11s">f(x + h) - f(x)</span>
-            <span style="--speed: 13s">1 + 2 + 3 + ... + n</span>
-            <span style="--speed: 8s">sqrt(x^2 + 1)</span>
+<body>
+    <header>
+        <div class="math-pattern" aria-hidden="true">
+            <span>f(x) = 0</span><span style="--speed: 13s">x(n+1) = x(n) - f(x)/f'(x)</span>
+            <span style="--speed: 9s">sqrt(x^2 + 1)</span><span style="--speed: 15s">lim h -> 0</span>
+            <span style="--speed: 11s">integral (x^2 + 1) dx</span>
+            <span>y = mx + b</span><span>x^2 - 5x + 6 = 0</span>
+            <span>cosh(x) - 1</span><span>log(x) / ln(10)</span>
+            <span>sum from n=1 to infinity</span><span>e^x = 1 + x + x^2/2!</span>
+            <span>sqrt(a^2 + b^2)</span>
         </div>
+        <h1>Newton-Raphson Calculator</h1>
+    </header>
 
-        <h1 style="
-            position: relative;
-            z-index: 2;
-            display: inline-block;
-            font-family: 'Geist Mono', monospace;
-            font-size: 2.4rem;
-            font-weight: 700;
-            color: #000000;
-            margin: 0;
-        ">
-            Newton Rhapson Calculator
-        </h1>
-    </div>
+    <main>
+      <div class="calculator-layout">
+        <div class="left-column">
+        <section class="card" aria-labelledby="setupTitle">
+            <h2 id="setupTitle">Set up your equation</h2>
+            <form id="calculatorForm">
+                <div class="grid">
+                    <div class="field full">
+                        <label for="equation">Equation in x</label>
+                        <input id="equation" name="equation" type="text" required placeholder="e.g. x^3 - 2x - 5 = 0">
+                        <p class="hint">Enter an expression or set it equal to zero. Supports algebra, log(x), exp(x), sinh(x), cosh(x), tanh(x), and other standard math.js functions. Use ^ for powers and * for multiplication.</p>
+                        <div class="derived-preview" aria-live="polite" aria-label="Automatically derived function">
+                            <p id="previewFunction">f(x) = --</p>
+                            <p id="previewDerivative">f'(x) = Enter an equation to derive it</p>
+                        </div>
+                    </div>
+                    <div class="field full">
+                        <label>Math function and symbol shortcuts</label>
+                        <div class="function-tools">
+                            <div class="category-tabs" role="tablist" aria-label="Math expression categories">
+                                <button class="category-tab" type="button" role="tab" id="tab-algebraic" aria-controls="panel-algebraic" aria-selected="true" data-category="algebraic">Algebraic</button>
+                                <button class="category-tab" type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" data-category="log">Log</button>
+                                <button class="category-tab" type="button" role="tab" id="tab-exp" aria-controls="panel-exp" aria-selected="false" data-category="exp">Exp</button>
+                                <button class="category-tab" type="button" role="tab" id="tab-hyp" aria-controls="panel-hyp" aria-selected="false" data-category="hyp">Hyp</button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-algebraic" aria-labelledby="tab-algebraic">
+                                <button class="math-token" type="button" data-template="sqrt(|)">sqrt (square root)</button>
+                                <button class="math-token" type="button" data-template="cbrt(|)">cbrt (cube root)</button>
+                                <button class="math-token" type="button" data-template="^2">x<sup>2</sup></button>
+                                <button class="math-token" type="button" data-template="^(|)">x<sup>n</sup></button>
+                                <button class="math-token" type="button" data-template="abs(|)">abs</button>
+                                <button class="math-token" type="button" data-template="pi">pi</button>
+                                <button class="math-token" type="button" data-template="(|)">( )</button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-log" aria-labelledby="tab-log" hidden>
+                                <button class="math-token" type="button" data-template="log(|)">ln (natural log)</button>
+                                <button class="math-token" type="button" data-template="log10(|)">log10</button>
+                                <button class="math-token" type="button" data-template="log2(|)">log2</button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-exp" aria-labelledby="tab-exp" hidden>
+                                <button class="math-token" type="button" data-template="exp(|)">exp</button>
+                                <button class="math-token" type="button" data-template="e^(|)">e<sup>x</sup></button>
+                                <button class="math-token" type="button" data-template="10^(|)">10<sup>x</sup></button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-hyp" aria-labelledby="tab-hyp" hidden>
+                                <button class="math-token" type="button" data-template="sinh(|)">sinh</button>
+                                <button class="math-token" type="button" data-template="cosh(|)">cosh</button>
+                                <button class="math-token" type="button" data-template="tanh(|)">tanh</button>
+                                <button class="math-token" type="button" data-template="asinh(|)">asinh</button>
+                                <button class="math-token" type="button" data-template="acosh(|)">acosh</button>
+                                <button class="math-token" type="button" data-template="atanh(|)">atanh</button>
+                            </div>
+                            <p class="hint">Click a category, then a shortcut. It inserts at the equation cursor; the cursor moves inside the parentheses when an argument is needed.</p>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="initialValue">Initial value x0</label>
+                        <input id="initialValue" type="number" step="any" required placeholder="e.g. 2">
+                    </div>
+                    <div class="field">
+                        <label for="decimalPlaces">Decimal places to display</label>
+                        <select id="decimalPlaces">
+                            <option value="original" selected>Original values</option>
+                            <option value="4">4 decimal places</option>
+                            <option value="6">6 decimal places</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="termination">Terminating condition</label>
+                        <select id="termination">
+                            <option value="max">Maximum number of iterations</option>
+                            <option value="absoluteError">Absolute error (Ea)</option>
+                            <option value="zero">When f(x) is exactly 0</option>
+                        </select>
+                    </div>
+                    <div class="field" id="maxField">
+                        <label for="maxIterations">Maximum iterations</label>
+                        <input id="maxIterations" type="number" min="1" max="500" value="20">
+                    </div>
+                    <div class="field" id="absoluteErrorField" hidden>
+                        <label for="absoluteErrorTolerance">Absolute error tolerance</label>
+                        <input id="absoluteErrorTolerance" type="number" min="0" step="any" value="0.001">
+                    </div>
+                    <div class="field full">
+                        <p class="hint">The calculator automatically derives f'(x) and f''(x), then checks g(x0) = |f(x0) f''(x0)| / |f'(x0)|^2 &lt; 1 before iterating.</p>
+                    </div>
+                    <div class="field full">
+                        <button type="submit">Check x0 and calculate</button>
+                    </div>
+                </div>
+            </form>
+            <div id="message" role="status" aria-live="polite"></div>
+        </section>
 
+        <section class="card" id="analysisCard" hidden aria-labelledby="analysisTitle">
+            <h2 id="analysisTitle">Function and convergence test</h2>
+            <div class="math-line" id="functionDisplay"></div>
+            <div class="math-line" id="firstDerivativeDisplay"></div>
+            <div class="math-line" id="secondDerivativeDisplay"></div>
+            <hr>
+            <div class="math-line" id="testFormula"></div>
+            <div class="math-line" id="testSubstitution"></div>
+            <div class="math-line" id="testArithmetic"></div>
+            <div class="test-result" id="testConclusion"></div>
+        </section>
+
+        <section class="card" id="resultsCard" hidden aria-labelledby="resultsTitle">
+            <h2 id="resultsTitle">Iteration table</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>n</th><th>x0</th><th>x1</th><th>f(x0)</th><th>f'(x0)</th><th>Ea (%)</th></tr></thead>
+                    <tbody id="iterationRows"></tbody>
+                </table>
+            </div>
+        </section>
+        </div>
+        <aside class="card solution-panel" id="solutionCard" hidden aria-labelledby="solutionsTitle">
+            <h2 id="solutionsTitle">Iteration solutions</h2>
+            <div class="solution-steps" id="iterationSolutions"></div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+        const form = document.getElementById('calculatorForm');
+        const equationInput = document.getElementById('equation');
+        const termination = document.getElementById('termination');
+        const decimalPlaces = document.getElementById('decimalPlaces');
+        const message = document.getElementById('message');
+        const resultsCard = document.getElementById('resultsCard');
+        const analysisCard = document.getElementById('analysisCard');
+        const rows = document.getElementById('iterationRows');
+        const solutions = document.getElementById('iterationSolutions');
+        const solutionCard = document.getElementById('solutionCard');
+
+        function normalizeEquation(raw) {
+            let expression = raw.trim();
+            expression = expression.replace(/^f\s*\(\s*x\s*\)\s*=/i, '');
+            const equals = expression.split('=');
+            if (equals.length === 2) expression = `(${equals[0]}) - (${equals[1]})`;
+            else if (equals.length > 2) throw new Error('Enter one equation with a single equals sign.');
+            if (!expression.trim()) throw new Error('Enter an equation first.');
+            return expression;
+        }
+
+        function compileExpression(expression) {
+            const node = math.parse(expression);
+            const symbols = node.filter(n => n.isSymbolNode).map(n => n.name);
+            const allowed = new Set(['x', 'e', 'pi', 'i', 'Infinity', 'NaN']);
+            const unknown = [...new Set(symbols)].filter(name => !allowed.has(name) && !math[name]);
+            if (unknown.length) throw new Error(`Unknown symbol(s): ${unknown.join(', ')}. Use x as the variable.`);
+            return node.compile();
+        }
+
+        function showMessage(text, type) {
+            message.textContent = text;
+            message.className = type;
+        }
+
+        function format(value) {
+            if (!Number.isFinite(value)) return String(value);
+            if (decimalPlaces.value === 'original') return String(value);
+            const fixed = value.toFixed(Number(decimalPlaces.value));
+            if (Number(fixed) === 0) return '0';
+            return /\.0+$/.test(fixed) ? fixed.replace(/\.0+$/, '') : fixed;
+        }
+
+        function updateDerivedPreview() {
+            const raw = equationInput.value.trim();
+            const functionOutput = document.getElementById('previewFunction');
+            const derivativeOutput = document.getElementById('previewDerivative');
+            if (!raw) {
+                functionOutput.textContent = 'f(x) = --';
+                derivativeOutput.textContent = "f'(x) = Enter an equation to derive it";
+                return;
+            }
+            if (!window.math) {
+                derivativeOutput.textContent = "f'(x) = Math library unavailable; check your internet connection";
+                return;
+            }
+            try {
+                const expression = normalizeEquation(raw);
+                const derivative = math.derivative(expression, 'x');
+                functionOutput.textContent = `f(x) = ${expression}`;
+                derivativeOutput.textContent = `f'(x) = ${derivative.toString()}`;
+            } catch (error) {
+                functionOutput.textContent = 'f(x) = ...';
+                derivativeOutput.textContent = "f'(x) = Complete the expression to see its derivative";
+            }
+        }
+
+        equationInput.addEventListener('input', updateDerivedPreview);
+
+        document.querySelectorAll('.category-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.category-tab').forEach(item => {
+                    item.setAttribute('aria-selected', String(item === tab));
+                });
+                document.querySelectorAll('.category-panel').forEach(panel => {
+                    panel.hidden = panel.id !== `panel-${tab.dataset.category}`;
+                });
+            });
+        });
+
+        document.querySelectorAll('.math-token').forEach(button => {
+            button.addEventListener('click', () => {
+                const input = equationInput;
+                const template = button.dataset.template;
+                const marker = template.indexOf('|');
+                const insertion = template.replace('|', '');
+                const start = input.selectionStart ?? input.value.length;
+                const end = input.selectionEnd ?? start;
+                input.setRangeText(insertion, start, end, 'end');
+                const cursor = start + (marker < 0 ? insertion.length : marker);
+                input.focus();
+                input.setSelectionRange(cursor, cursor);
+                updateDerivedPreview();
+            });
+        });
+
+        termination.addEventListener('change', () => {
+            document.getElementById('maxField').hidden = termination.value !== 'max';
+            document.getElementById('absoluteErrorField').hidden = termination.value !== 'absoluteError';
+        });
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+            rows.replaceChildren();
+            solutions.replaceChildren();
+            resultsCard.hidden = true;
+            solutionCard.hidden = true;
+            analysisCard.hidden = true;
+            ['functionDisplay', 'firstDerivativeDisplay', 'secondDerivativeDisplay', 'testFormula', 'testSubstitution', 'testArithmetic', 'testConclusion'].forEach(id => {
+                document.getElementById(id).textContent = '';
+            });
+            message.className = '';
+            message.textContent = '';
+
+            if (!window.math) {
+                showMessage('The math library did not load. Check your internet connection and reload this page.', 'error');
+                return;
+            }
+
+            try {
+                const expression = normalizeEquation(equationInput.value);
+                const f = compileExpression(expression);
+                const firstDerivativeNode = math.derivative(expression, 'x');
+                const df = firstDerivativeNode.compile();
+                const secondDerivativeNode = math.derivative(firstDerivativeNode, 'x', { simplify: true });
+                const d2f = secondDerivativeNode.compile();
+                document.getElementById('functionDisplay').textContent = `f(x) = ${expression}`;
+                document.getElementById('firstDerivativeDisplay').textContent = `f'(x) = ${firstDerivativeNode.toString()}`;
+                document.getElementById('secondDerivativeDisplay').textContent = `f''(x) = ${secondDerivativeNode.toString()}`;
+                analysisCard.hidden = false;
+                let x = Number(document.getElementById('initialValue').value);
+                if (!Number.isFinite(x)) throw new Error('Enter a finite starting value x0.');
+
+                const fx0 = f.evaluate({ x });
+                const dfx0 = df.evaluate({ x });
+                const d2fx0 = d2f.evaluate({ x });
+                if (![fx0, dfx0, d2fx0].every(Number.isFinite)) throw new Error('The equation or its derivatives are not finite at x0. Try a value in the function domain.');
+                const left = Math.abs(fx0 * d2fx0);
+                const right = Math.abs(dfx0) ** 2;
+                const ratio = right === 0 ? Infinity : left / right;
+                const convergencePasses = ratio < 1;
+                document.getElementById('testFormula').textContent = `g(x0) = |f(x0) * f''(x0)| / |f'(x0)|^2`;
+                document.getElementById('testSubstitution').textContent = `g(${format(x)}) = |${format(fx0)} * ${format(d2fx0)}| / |${format(dfx0)}|^2`;
+                document.getElementById('testArithmetic').textContent = `g(${format(x)}) = ${format(left)} / ${format(right)} = ${format(ratio)}`;
+                const conclusion = document.getElementById('testConclusion');
+                conclusion.textContent = convergencePasses
+                    ? `${format(ratio)} < 1: convergence test passed. Proceeding with iterations.`
+                    : `${format(ratio)} is not less than 1: convergence test failed. Enter another x0 and try again.`;
+                conclusion.className = `test-result ${convergencePasses ? 'pass' : 'fail'}`;
+                analysisCard.hidden = false;
+                if (!convergencePasses) {
+                    showMessage(`x0 = ${format(x)} fails the convergence test. Enter another starting value.`, 'error');
+                    document.getElementById('initialValue').focus();
+                    return;
+                }
+
+                const mode = termination.value;
+                const maxIterations = mode === 'max' ? Number(document.getElementById('maxIterations').value) : 500;
+                const targetAbsoluteError = Number(document.getElementById('absoluteErrorTolerance').value);
+                if (mode === 'max' && (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > 500)) throw new Error('Choose between 1 and 500 maximum iterations.');
+                if (mode === 'absoluteError' && (!Number.isFinite(targetAbsoluteError) || targetAbsoluteError <= 0)) throw new Error('Absolute error tolerance must be greater than zero.');
+
+                if (fx0 === 0 && mode === 'zero') {
+                    showMessage(`x0 = ${format(x)} is already an exact root. No iterations were needed.`, 'success');
+                    const tr = document.createElement('tr');
+                    [0, format(x), format(x), format(fx0), format(dfx0), format(0)].forEach((value, index) => {
+                        const td = document.createElement('td');
+                        td.textContent = value;
+                        if (index === 1) td.classList.add('latest-x0');
+                        tr.appendChild(td);
+                    });
+                    rows.appendChild(tr);
+                    rows.querySelectorAll('.latest-x0').forEach(cell => cell.classList.remove('latest-x0'));
+                    tr.cells[1].classList.add('latest-x0');
+                    const note = document.createElement('div');
+                    note.className = 'solution-step latest';
+                    note.textContent = `x0 = ${format(x)} is already an exact root; no update is needed.`;
+                    solutions.appendChild(note);
+                    solutionCard.hidden = false;
+                    resultsCard.hidden = false;
+                    return;
+                }
+
+                let finished = false;
+                let resultMessage = '';
+                for (let n = 1; n <= maxIterations; n++) {
+                    const fx = f.evaluate({ x });
+                    const dfx = df.evaluate({ x });
+                    if (![fx, dfx].every(Number.isFinite)) throw new Error(`A function value became non-finite at iteration ${n}.`);
+                    if (dfx === 0) throw new Error(`f'(x0) is zero at iteration ${n}; Newton-Raphson cannot continue.`);
+                    const nextX = x - fx / dfx;
+                    if (!Number.isFinite(nextX)) throw new Error(`The next estimate is not finite at iteration ${n}. Try another x0.`);
+                    const absoluteError = Math.abs(nextX - x);
+                    const ea = nextX === 0 ? Math.abs(nextX - x) : Math.abs((nextX - x) / nextX) * 100;
+
+                    const tr = document.createElement('tr');
+                    [n, format(x), format(nextX), format(fx), format(dfx), format(ea)].forEach(value => {
+                        const td = document.createElement('td');
+                        td.textContent = value;
+                        tr.appendChild(td);
+                    });
+                    rows.appendChild(tr);
+                    rows.querySelectorAll('.latest-x0').forEach(cell => cell.classList.remove('latest-x0'));
+                    tr.cells[1].classList.add('latest-x0');
+                    solutions.querySelectorAll('.latest').forEach(step => step.classList.remove('latest'));
+                    const step = document.createElement('div');
+                    step.className = 'solution-step latest';
+                    const stepTitle = document.createElement('strong');
+                    stepTitle.textContent = `Iteration ${n}`;
+                    step.appendChild(stepTitle);
+                    [
+                        ['formula', 'x_(n+1) = x_n - f(x_n) / f\'(x_n)'],
+                        ['substitution', `= ${format(x)} - (${format(fx)} / ${format(dfx)})`],
+                        ['answer', `x_(n+1) = ${format(nextX)}`]
+                    ].forEach(([kind, line]) => {
+                        const lineElement = document.createElement('div');
+                        lineElement.className = `solution-line ${kind}`;
+                        lineElement.textContent = line;
+                        step.appendChild(lineElement);
+                    });
+                    solutions.appendChild(step);
+                    solutionCard.hidden = false;
+                    solutions.scrollTop = solutions.scrollHeight;
+
+                    const nextFx = f.evaluate({ x: nextX });
+                    if (mode === 'zero' && nextFx === 0) {
+                        finished = true;
+                        resultMessage = `Reached an exact zero after ${n} iteration(s): x = ${format(nextX)}.`;
+                        break;
+                    }
+                    if (mode === 'absoluteError' && absoluteError <= targetAbsoluteError) {
+                        finished = true;
+                        resultMessage = `Absolute error tolerance reached after ${n} iteration(s): x ≈ ${format(nextX)}, absolute error = ${format(absoluteError)}.`;
+                        break;
+                    }
+                    x = nextX;
+                }
+
+                if (mode === 'max') resultMessage = `Stopped after ${rows.children.length} iteration(s). Approximate root: x ≈ ${rows.lastElementChild.cells[2].textContent}.`;
+                else if (!finished) resultMessage = `The selected condition was not reached within the safety limit of 500 iterations. Enter another x0 or use a different terminating condition.`;
+                resultsCard.hidden = false;
+                showMessage(resultMessage, finished || mode === 'max' ? 'success' : 'error');
+            } catch (error) {
+                showMessage(error.message || 'Could not calculate this equation. Check the expression and try again.', 'error');
+            }
+        });
+    </script>
 </body>
 </html>
