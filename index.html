@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Newton Rhapson Calculator</title>
+    <style>
+        @keyframes floatAcross {
+            from { translate: -18px 4px; }
+            to { translate: 18px -4px; }
+        }
+
+        .math-pattern span {
+            position: absolute;
+            animation: floatAcross var(--speed, 8s) ease-in-out infinite alternate;
+        }
+        .math-pattern span:nth-child(1) { left: 3%; top: 12%; transform: rotate(-8deg); }
+        .math-pattern span:nth-child(2) { left: 20%; top: 58%; transform: rotate(5deg); }
+        .math-pattern span:nth-child(3) { left: 39%; top: 9%; transform: rotate(-4deg); }
+        .math-pattern span:nth-child(4) { left: 57%; top: 62%; transform: rotate(7deg); }
+        .math-pattern span:nth-child(5) { left: 81%; top: 12%; transform: rotate(-6deg); }
+        .math-pattern span:nth-child(6) { left: 8%; top: 72%; transform: rotate(4deg); }
+        .math-pattern span:nth-child(7) { left: 48%; top: 76%; transform: rotate(-7deg); }
+        .math-pattern span:nth-child(8) { left: 70%; top: 7%; transform: rotate(5deg); }
+        .math-pattern span:nth-child(9) { left: 13%; top: 34%; transform: rotate(3deg); }
+        .math-pattern span:nth-child(10) { left: 31%; top: 20%; transform: rotate(-5deg); }
+        .math-pattern span:nth-child(11) { left: 63%; top: 28%; transform: rotate(6deg); }
+        .math-pattern span:nth-child(12) { left: 88%; top: 62%; transform: rotate(-4deg); }
+        .math-pattern span:nth-child(13) { left: 36%; top: 73%; transform: rotate(8deg); }
+        .math-pattern span:nth-child(14) { left: 76%; top: 72%; transform: rotate(-7deg); }
+        .math-pattern span:nth-child(15) { left: 52%; top: 18%; transform: rotate(4deg); }
+
+        .math-pattern span:nth-child(3n) { filter: blur(1.5px); opacity: 0.65; }
+        .math-pattern span:nth-child(3n + 1) { font-size: 13px; }
+        .math-pattern span:nth-child(3n + 2) { font-size: 20px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .math-pattern span { animation: none !important; }
+        }
+    </style>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com" rel="stylesheet">
+</head>
+<body style="margin: 0; padding: 0;">
+
+    <div style="
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        padding: 60px 20px;
+        box-sizing: border-box;
+        text-align: center;
+        background-color: #f4f4f4;
+        border-bottom: 2px solid #e0e0e0;
+    ">
+        <video autoplay loop muted playsinline style="
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            /* Blend the animation with the white header so its dark equations
+               remain visible while the video's white pixels disappear. */
+            mix-blend-mode: multiply;
+            filter: contrast(1.4);
+            opacity: 0.85;
+        ">
+            <source src="https://www.shutterstock.com/shutterstock/videos/3459715191/preview/stock-footage-animation-of-mathematical-equations-on-white-background-global-science-equations-computing-and.webm" type="video/webm">
+        </video>
+
+        <div class="math-pattern" aria-hidden="true" style="
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            color: #666666;
+            font: 16px/1.8 'Geist Mono', monospace;
+            opacity: 0.48;
+            white-space: nowrap;
+            pointer-events: none;
+        ">
+            <span>f(x) = 0</span>
+            <span style="--speed: 11s">x(n+1) = x(n) - f(x)/f'(x)</span>
+            <span style="--speed: 9s">sum(x^2 + y^2)</span>
+            <span style="--speed: 13s">lim h -> 0</span>
+            <span style="--speed: 10s">sqrt(x + 1)</span>
+            <span style="--speed: 12s">(x - 3)/(3 - x) = 2</span>
+            <span style="--speed: 8s">f'(x) = 2x + 5</span>
+            <span style="--speed: 14s">integral (x^2 + 1) dx</span>
+            <span style="--speed: 10s">y = mx + b</span>
+            <span style="--speed: 12s">a^2 + b^2 = c^2</span>
+            <span style="--speed: 9s">delta y / delta x</span>
+            <span style="--speed: 15s">x^3 - 4x + 1 = 0</span>
+            <span style="--speed: 11s">f(x + h) - f(x)</span>
+            <span style="--speed: 13s">1 + 2 + 3 + ... + n</span>
+            <span style="--speed: 8s">sqrt(x^2 + 1)</span>
+        </div>
+
+        <h1 style="
+            position: relative;
+            z-index: 2;
+            display: inline-block;
+            font-family: 'Geist Mono', monospace;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #000000;
+            margin: 0;
+        ">
+            Newton Rhapson Calculator
+        </h1>
+    </div>
+
+</body>
+</html>
