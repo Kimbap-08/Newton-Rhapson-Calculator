@@ -4,7 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Newton-Raphson Calculator</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/14.8.1/math.min.js"></script>
+    <meta name="theme-color" content="#1769aa">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Newton-Raphson">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <script src="./math.min.js"></script>
     <style>
         * { box-sizing: border-box; }
         body { margin: 0; color: #20242a; background: #f5f7fa; font-family: Arial, sans-serif; }
@@ -110,7 +114,7 @@
                     <div class="field full">
                         <label for="equation">Equation in x</label>
                         <input id="equation" name="equation" type="text" required placeholder="e.g. x^3 - 2x - 5 = 0">
-                        <p class="hint">Enter an expression or set it equal to zero. Supports algebra, log(x), exp(x), sinh(x), cosh(x), tanh(x), and other standard math.js functions. Use ^ for powers and * for multiplication.</p>
+                        <p class="hint">Enter an expression or set it equal to zero. Supports algebra, logarithmic, exponential, trigonometric, inverse trigonometric, hyperbolic, and other standard math.js functions. Trigonometric inputs use radians. Use ^ for powers and * for multiplication.</p>
                         <div class="derived-preview" aria-live="polite" aria-label="Automatically derived function">
                             <p id="previewFunction">f(x) = --</p>
                             <p id="previewDerivative">f'(x) = Enter an equation to derive it</p>
@@ -123,6 +127,8 @@
                                 <button class="category-tab" type="button" role="tab" id="tab-algebraic" aria-controls="panel-algebraic" aria-selected="true" data-category="algebraic">Algebraic</button>
                                 <button class="category-tab" type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" data-category="log">Log</button>
                                 <button class="category-tab" type="button" role="tab" id="tab-exp" aria-controls="panel-exp" aria-selected="false" data-category="exp">Exp</button>
+                                <button class="category-tab" type="button" role="tab" id="tab-trig" aria-controls="panel-trig" aria-selected="false" data-category="trig">Trig</button>
+                                <button class="category-tab" type="button" role="tab" id="tab-inverse-trig" aria-controls="panel-inverse-trig" aria-selected="false" data-category="inverse-trig">Inverse trig</button>
                                 <button class="category-tab" type="button" role="tab" id="tab-hyp" aria-controls="panel-hyp" aria-selected="false" data-category="hyp">Hyp</button>
                             </div>
                             <div class="category-panel" role="tabpanel" id="panel-algebraic" aria-labelledby="tab-algebraic">
@@ -143,6 +149,22 @@
                                 <button class="math-token" type="button" data-template="exp(|)">exp</button>
                                 <button class="math-token" type="button" data-template="e^(|)">e<sup>x</sup></button>
                                 <button class="math-token" type="button" data-template="10^(|)">10<sup>x</sup></button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-trig" aria-labelledby="tab-trig" hidden>
+                                <button class="math-token" type="button" data-template="sin(|)">sin</button>
+                                <button class="math-token" type="button" data-template="cos(|)">cos</button>
+                                <button class="math-token" type="button" data-template="tan(|)">tan</button>
+                                <button class="math-token" type="button" data-template="sec(|)">sec</button>
+                                <button class="math-token" type="button" data-template="csc(|)">csc</button>
+                                <button class="math-token" type="button" data-template="cot(|)">cot</button>
+                            </div>
+                            <div class="category-panel" role="tabpanel" id="panel-inverse-trig" aria-labelledby="tab-inverse-trig" hidden>
+                                <button class="math-token" type="button" data-template="asin(|)">sin<sup>−1</sup> (asin)</button>
+                                <button class="math-token" type="button" data-template="acos(|)">cos<sup>−1</sup> (acos)</button>
+                                <button class="math-token" type="button" data-template="atan(|)">tan<sup>−1</sup> (atan)</button>
+                                <button class="math-token" type="button" data-template="asec(|)">sec<sup>−1</sup> (asec)</button>
+                                <button class="math-token" type="button" data-template="acsc(|)">csc<sup>−1</sup> (acsc)</button>
+                                <button class="math-token" type="button" data-template="acot(|)">cot<sup>−1</sup> (acot)</button>
                             </div>
                             <div class="category-panel" role="tabpanel" id="panel-hyp" aria-labelledby="tab-hyp" hidden>
                                 <button class="math-token" type="button" data-template="sinh(|)">sinh</button>
@@ -165,6 +187,13 @@
                             <option value="original" selected>Original values</option>
                             <option value="4">4 decimal places</option>
                             <option value="6">6 decimal places</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="eaBasis">Absolute error (Ea) basis</label>
+                        <select id="eaBasis">
+                            <option value="function" selected>Function value f(x0)</option>
+                            <option value="derivative">Derivative value f'(x0)</option>
                         </select>
                     </div>
                     <div class="field">
@@ -210,7 +239,7 @@
             <h2 id="resultsTitle">Iteration table</h2>
             <div class="table-wrap">
                 <table>
-                    <thead><tr><th>n</th><th>x0</th><th>x1</th><th>f(x0)</th><th>f'(x0)</th><th>Ea (%)</th></tr></thead>
+                    <thead><tr><th>n</th><th>x0</th><th>x1</th><th>f(x0)</th><th>f'(x0)</th><th id="eaHeading">Ea = |f(x0)new − f(x0)old|</th></tr></thead>
                     <tbody id="iterationRows"></tbody>
                 </table>
             </div>
@@ -228,12 +257,30 @@
         const equationInput = document.getElementById('equation');
         const termination = document.getElementById('termination');
         const decimalPlaces = document.getElementById('decimalPlaces');
+        const eaBasis = document.getElementById('eaBasis');
         const message = document.getElementById('message');
         const resultsCard = document.getElementById('resultsCard');
         const analysisCard = document.getElementById('analysisCard');
         const rows = document.getElementById('iterationRows');
         const solutions = document.getElementById('iterationSolutions');
         const solutionCard = document.getElementById('solutionCard');
+
+        function updateEaHeading() {
+            const valueLabel = eaBasis.value === 'derivative' ? "f'(x0)" : 'f(x0)';
+            document.getElementById('eaHeading').textContent = `Ea = |${valueLabel}new − ${valueLabel}old|`;
+        }
+
+        eaBasis.addEventListener('change', () => {
+            updateEaHeading();
+            if (!resultsCard.hidden) {
+                rows.replaceChildren();
+                solutions.replaceChildren();
+                resultsCard.hidden = true;
+                solutionCard.hidden = true;
+                showMessage('Ea basis changed. Calculate again to rebuild the table with the selected basis.', 'success');
+            }
+        });
+        updateEaHeading();
 
         function normalizeEquation(raw) {
             let expression = raw.trim();
@@ -361,6 +408,7 @@
                 const dfx0 = df.evaluate({ x });
                 const d2fx0 = d2f.evaluate({ x });
                 if (![fx0, dfx0, d2fx0].every(Number.isFinite)) throw new Error('The equation or its derivatives are not finite at x0. Try a value in the function domain.');
+                const mode = termination.value;
                 const left = Math.abs(fx0 * d2fx0);
                 const right = Math.abs(dfx0) ** 2;
                 const ratio = right === 0 ? Infinity : left / right;
@@ -374,22 +422,24 @@
                     : `${format(ratio)} is not less than 1: convergence test failed. Enter another x0 and try again.`;
                 conclusion.className = `test-result ${convergencePasses ? 'pass' : 'fail'}`;
                 analysisCard.hidden = false;
-                if (!convergencePasses) {
-                    showMessage(`x0 = ${format(x)} fails the convergence test. Enter another starting value.`, 'error');
+                if (!convergencePasses && !(mode === 'zero' && fx0 === 0)) {
+                    const failureMessage = mode === 'zero' && dfx0 === 0
+                        ? `Stopped at x0 = ${format(x)} because f'(x0) = 0, so Newton-Raphson cannot calculate the next estimate. Since f(x0) = ${format(fx0)}, this is not a root.`
+                        : `x0 = ${format(x)} fails the convergence test. Enter another starting value.`;
+                    showMessage(failureMessage, 'error');
                     document.getElementById('initialValue').focus();
                     return;
                 }
 
-                const mode = termination.value;
                 const maxIterations = mode === 'max' ? Number(document.getElementById('maxIterations').value) : 500;
                 const targetAbsoluteError = Number(document.getElementById('absoluteErrorTolerance').value);
                 if (mode === 'max' && (!Number.isInteger(maxIterations) || maxIterations < 1 || maxIterations > 500)) throw new Error('Choose between 1 and 500 maximum iterations.');
                 if (mode === 'absoluteError' && (!Number.isFinite(targetAbsoluteError) || targetAbsoluteError <= 0)) throw new Error('Absolute error tolerance must be greater than zero.');
 
                 if (fx0 === 0 && mode === 'zero') {
-                    showMessage(`x0 = ${format(x)} is already an exact root. No iterations were needed.`, 'success');
+                    showMessage(`f(x0) is exactly 0. x = ${format(x)} is a root; no iterations were needed.`, 'success');
                     const tr = document.createElement('tr');
-                    [0, format(x), format(x), format(fx0), format(dfx0), format(0)].forEach((value, index) => {
+                    [0, format(x), format(x), format(fx0), format(dfx0), ''].forEach((value, index) => {
                         const td = document.createElement('td');
                         td.textContent = value;
                         if (index === 1) td.classList.add('latest-x0');
@@ -400,7 +450,7 @@
                     tr.cells[1].classList.add('latest-x0');
                     const note = document.createElement('div');
                     note.className = 'solution-step latest';
-                    note.textContent = `x0 = ${format(x)} is already an exact root; no update is needed.`;
+                    note.textContent = `f(x0) is exactly 0; no update is needed.`;
                     solutions.appendChild(note);
                     solutionCard.hidden = false;
                     resultsCard.hidden = false;
@@ -408,19 +458,39 @@
                 }
 
                 let finished = false;
+                let stoppedByZeroDerivative = false;
                 let resultMessage = '';
-                for (let n = 1; n <= maxIterations; n++) {
+                let previousEaValue = null;
+                const eaValueLabel = eaBasis.value === 'derivative' ? "f'(x0)" : 'f(x0)';
+                for (let n = 0; n < maxIterations; n++) {
                     const fx = f.evaluate({ x });
                     const dfx = df.evaluate({ x });
                     if (![fx, dfx].every(Number.isFinite)) throw new Error(`A function value became non-finite at iteration ${n}.`);
-                    if (dfx === 0) throw new Error(`f'(x0) is zero at iteration ${n}; Newton-Raphson cannot continue.`);
+                    const currentEaValue = eaBasis.value === 'derivative' ? dfx : fx;
+                    const absoluteError = previousEaValue === null ? null : Math.abs(currentEaValue - previousEaValue);
+                    if (dfx === 0) {
+                        if (mode !== 'zero') throw new Error(`f'(x0) is zero at iteration ${n}; Newton-Raphson cannot continue.`);
+                        const terminalRow = document.createElement('tr');
+                        [n, format(x), '', format(fx), format(dfx), absoluteError === null ? '' : format(absoluteError)].forEach(value => {
+                            const td = document.createElement('td');
+                            td.textContent = value;
+                            terminalRow.appendChild(td);
+                        });
+                        rows.appendChild(terminalRow);
+                        rows.querySelectorAll('.latest-x0').forEach(cell => cell.classList.remove('latest-x0'));
+                        terminalRow.cells[1].classList.add('latest-x0');
+                        resultMessage = `Stopped at iteration ${n} because f'(x0) = 0, so Newton-Raphson cannot calculate x1. f(x0) = ${format(fx)}, so this point is not a root.`;
+                        finished = true;
+                        stoppedByZeroDerivative = true;
+                        break;
+                    }
                     const nextX = x - fx / dfx;
                     if (!Number.isFinite(nextX)) throw new Error(`The next estimate is not finite at iteration ${n}. Try another x0.`);
-                    const absoluteError = Math.abs(nextX - x);
-                    const ea = nextX === 0 ? Math.abs(nextX - x) : Math.abs((nextX - x) / nextX) * 100;
+                    const nextFx = f.evaluate({ x: nextX });
+                    if (!Number.isFinite(nextFx)) throw new Error(`A function value became non-finite at iteration ${n}.`);
 
                     const tr = document.createElement('tr');
-                    [n, format(x), format(nextX), format(fx), format(dfx), format(ea)].forEach(value => {
+                    [n, format(x), format(nextX), format(fx), format(dfx), absoluteError === null ? '' : format(absoluteError)].forEach(value => {
                         const td = document.createElement('td');
                         td.textContent = value;
                         tr.appendChild(td);
@@ -448,28 +518,40 @@
                     solutionCard.hidden = false;
                     solutions.scrollTop = solutions.scrollHeight;
 
-                    const nextFx = f.evaluate({ x: nextX });
-                    if (mode === 'zero' && nextFx === 0) {
+                    const currentValueIsZero = fx === 0;
+                    const nextValueIsZero = nextFx === 0;
+                    if (mode === 'zero' && (currentValueIsZero || nextValueIsZero)) {
                         finished = true;
-                        resultMessage = `Reached an exact zero after ${n} iteration(s): x = ${format(nextX)}.`;
+                        const rootEstimate = currentValueIsZero ? x : nextX;
+                        resultMessage = `Reached an exact zero at iteration ${n}: x = ${format(rootEstimate)}.`;
                         break;
                     }
-                    if (mode === 'absoluteError' && absoluteError <= targetAbsoluteError) {
+                    if (mode === 'absoluteError' && absoluteError !== null && absoluteError <= targetAbsoluteError) {
                         finished = true;
-                        resultMessage = `Absolute error tolerance reached after ${n} iteration(s): x ≈ ${format(nextX)}, absolute error = ${format(absoluteError)}.`;
+                        resultMessage = `Absolute error tolerance reached at iteration ${n}: x ≈ ${format(nextX)}, |${eaValueLabel}new − ${eaValueLabel}old| = ${format(absoluteError)}.`;
                         break;
                     }
+                    previousEaValue = currentEaValue;
                     x = nextX;
                 }
 
                 if (mode === 'max') resultMessage = `Stopped after ${rows.children.length} iteration(s). Approximate root: x ≈ ${rows.lastElementChild.cells[2].textContent}.`;
                 else if (!finished) resultMessage = `The selected condition was not reached within the safety limit of 500 iterations. Enter another x0 or use a different terminating condition.`;
                 resultsCard.hidden = false;
-                showMessage(resultMessage, finished || mode === 'max' ? 'success' : 'error');
+                showMessage(resultMessage, (finished && !stoppedByZeroDerivative) || mode === 'max' ? 'success' : 'error');
             } catch (error) {
                 showMessage(error.message || 'Could not calculate this equation. Check the expression and try again.', 'error');
             }
         });
+    </script>
+    <script>
+        if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js').catch(error => {
+                    console.warn('Offline support could not be enabled:', error);
+                });
+            });
+        }
     </script>
 </body>
 </html>

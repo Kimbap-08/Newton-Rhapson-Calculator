@@ -1,0 +1,9 @@
+{
+  "name": "Newton-Raphson Calculator",
+  "short_name": "Newton-Raphson",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1769aa"
+}
