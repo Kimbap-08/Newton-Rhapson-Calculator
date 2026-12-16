@@ -550,7 +550,9 @@
                     const dfx = df.evaluate({ x });
                     if (![fx, dfx].every(Number.isFinite)) throw new Error(`A function value became non-finite at iteration ${n}.`);
                     const currentEaValue = eaBasis.value === 'derivative' ? dfx : fx;
-                    const absoluteError = previousEaValue === null ? null : Math.abs(currentEaValue - previousEaValue);
+                    const absoluteError = previousEaValue === null
+                        ? null
+                        : Math.abs(Number(format(currentEaValue)) - Number(format(previousEaValue)));
                     if (dfx === 0) {
                         if (mode !== 'zero') throw new Error(`f'(x0) is zero at iteration ${n}; Newton-Raphson cannot continue.`);
                         const terminalRow = document.createElement('tr');
