@@ -149,12 +149,12 @@
                                 <button class="math-token" type="button" data-template="(|)">( )</button>
                             </div>
                             <div class="category-panel" role="tabpanel" id="panel-log" aria-labelledby="tab-log" hidden>
-                                <button class="math-token" type="button" data-template="log(|)">ln</button>
+                                <button class="math-token" type="button" data-template="ln(|)">ln</button>
                                 <button class="math-token" type="button" data-template="log10(|)">log10</button>
                                 <button class="math-token" type="button" data-template="log2(|)">log2</button>
                             </div>
                             <div class="category-panel" role="tabpanel" id="panel-exp" aria-labelledby="tab-exp" hidden>
-                                <button class="math-token" type="button" data-template="exp(|)">e<sup>x</sup></button>
+                                <button class="math-token" type="button" data-template="e^(|)">e<sup>x</sup></button>
                                 <button class="math-token" type="button" data-template="10^(|)">10<sup>x</sup></button>
                             </div>
                             <div class="category-panel" role="tabpanel" id="panel-trig" aria-labelledby="tab-trig" hidden>
@@ -300,8 +300,16 @@
             return expression;
         }
 
+        function toMathJsExpression(expression) {
+            return expression.replace(/\bln\s*(?=\()/gi, 'log');
+        }
+
+        function toDisplayMathExpression(expression) {
+            return expression.replace(/\blog\s*(?=\()/g, 'ln');
+        }
+
         function compileExpression(expression) {
-            const node = math.parse(expression);
+            const node = math.parse(toMathJsExpression(expression));
             const symbols = node.filter(n => n.isSymbolNode).map(n => n.name);
             const allowed = new Set(['x', 'e', 'pi', 'i', 'Infinity', 'NaN']);
             const unknown = [...new Set(symbols)].filter(name => !allowed.has(name) && !math[name]);
@@ -337,9 +345,9 @@
             }
             try {
                 const expression = normalizeEquation(raw);
-                const derivative = math.derivative(expression, 'x');
+                const derivative = math.derivative(toMathJsExpression(expression), 'x');
                 functionOutput.textContent = `f(x) = ${expression}`;
-                derivativeOutput.textContent = `f'(x) = ${derivative.toString()}`;
+                derivativeOutput.textContent = `f'(x) = ${toDisplayMathExpression(derivative.toString())}`;
             } catch (error) {
                 functionOutput.textContent = 'f(x) = ...';
                 derivativeOutput.textContent = "f'(x) = Complete the expression to see its derivative";
@@ -411,13 +419,13 @@
             try {
                 const expression = normalizeEquation(equationInput.value);
                 const f = compileExpression(expression);
-                const firstDerivativeNode = math.derivative(expression, 'x');
+                const firstDerivativeNode = math.derivative(toMathJsExpression(expression), 'x');
                 const df = firstDerivativeNode.compile();
                 const secondDerivativeNode = math.derivative(firstDerivativeNode, 'x', { simplify: true });
                 const d2f = secondDerivativeNode.compile();
                 document.getElementById('functionDisplay').textContent = `f(x) = ${expression}`;
-                document.getElementById('firstDerivativeDisplay').textContent = `f'(x) = ${firstDerivativeNode.toString()}`;
-                document.getElementById('secondDerivativeDisplay').textContent = `f''(x) = ${secondDerivativeNode.toString()}`;
+                document.getElementById('firstDerivativeDisplay').textContent = `f'(x) = ${toDisplayMathExpression(firstDerivativeNode.toString())}`;
+                document.getElementById('secondDerivativeDisplay').textContent = `f''(x) = ${toDisplayMathExpression(secondDerivativeNode.toString())}`;
                 analysisCard.hidden = false;
                 let x = Number(document.getElementById('initialValue').value);
                 if (!Number.isFinite(x)) throw new Error('Enter a finite starting value x0.');
