@@ -192,7 +192,7 @@
                     </div>
                     <div class="field">
                         <label for="initialValue">Initial value x0</label>
-                        <input id="initialValue" type="number" step="any" required placeholder="e.g. 2">
+                        <input id="initialValue" type="text" inputmode="text" autocomplete="off" required placeholder="e.g. 2 or 1/2">
                     </div>
                     <div class="field">
                         <label for="decimalPlaces">Decimal places to display</label>
@@ -336,6 +336,24 @@
             return /\.0+$/.test(fixed) ? fixed.replace(/\.0+$/, '') : fixed;
         }
 
+        function parseInitialValue(rawValue) {
+            const text = rawValue.trim();
+            if (!text) throw new Error('Enter a starting value x0.');
+            const numberPattern = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?';
+            const fraction = text.match(new RegExp(`^(${numberPattern})\\s*\\/\\s*(${numberPattern})$`, 'i'));
+            let value;
+            if (fraction) {
+                const numerator = Number(fraction[1]);
+                const denominator = Number(fraction[2]);
+                if (denominator === 0) throw new Error('The denominator in x0 cannot be zero.');
+                value = numerator / denominator;
+            } else {
+                value = Number(text);
+            }
+            if (!Number.isFinite(value)) throw new Error('Enter a finite number or fraction for x0, such as 1/2.');
+            return value;
+        }
+
         function updateDerivedPreview() {
             const raw = equationInput.value.trim();
             const functionOutput = document.getElementById('previewFunction');
@@ -453,8 +471,7 @@
                 document.getElementById('firstDerivativeDisplay').textContent = `f'(x) = ${toDisplayMathExpression(firstDerivativeNode.toString())}`;
                 document.getElementById('secondDerivativeDisplay').textContent = `f''(x) = ${toDisplayMathExpression(secondDerivativeNode.toString())}`;
                 analysisCard.hidden = false;
-                let x = Number(document.getElementById('initialValue').value);
-                if (!Number.isFinite(x)) throw new Error('Enter a finite starting value x0.');
+                let x = parseInitialValue(document.getElementById('initialValue').value);
 
                 const fx0 = f.evaluate({ x });
                 const dfx0 = df.evaluate({ x });
