@@ -40,6 +40,11 @@
         label { font-weight: 600; font-size: .95rem; }
         input, select { width: 100%; padding: 11px 12px; border: 1px solid #bdc6d1; border-radius: 7px; font: inherit; background: #fff; }
         input:focus, select:focus { outline: 3px solid #bfdbfe; border-color: #2563eb; }
+        .equation-input-wrap { position: relative; }
+        .equation-input-wrap input { padding-right: 44px; }
+        .clear-equation { position: absolute; top: 50%; right: 8px; display: grid; width: 28px; height: 28px; padding: 0; place-items: center; transform: translateY(-50%); color: #64748b; background: transparent; border-radius: 50%; font: 400 1.35rem/1 Arial, sans-serif; }
+        .clear-equation:hover { color: #1f2937; background: #e8edf3; }
+        .clear-equation[hidden] { display: none; }
         .function-tools { padding: 14px; border: 1px solid #e0e5eb; border-radius: 8px; background: #f8fafc; }
         .category-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
         .category-tab { padding: 8px 12px; color: #334155; background: #e8edf3; font-size: .9rem; }
@@ -113,7 +118,10 @@
                 <div class="grid">
                     <div class="field full">
                         <label for="equation">Equation in x</label>
-                        <input id="equation" name="equation" type="text" required placeholder="e.g. x^3 - 2x - 5 = 0">
+                        <div class="equation-input-wrap">
+                            <input id="equation" name="equation" type="text" required placeholder="e.g. x^3 - 2x - 5 = 0">
+                            <button id="clearEquation" class="clear-equation" type="button" aria-label="Clear equation" title="Clear equation" hidden>&times;</button>
+                        </div>
                         <p class="hint">Enter an expression or set it equal to zero. Supports algebra, logarithmic, exponential, trigonometric, inverse trigonometric, hyperbolic, and other standard math.js functions. Trigonometric inputs use radians. Use ^ for powers and * for multiplication.</p>
                         <div class="derived-preview" aria-live="polite" aria-label="Automatically derived function">
                             <p id="previewFunction">f(x) = --</p>
@@ -255,6 +263,7 @@
     <script>
         const form = document.getElementById('calculatorForm');
         const equationInput = document.getElementById('equation');
+        const clearEquationButton = document.getElementById('clearEquation');
         const termination = document.getElementById('termination');
         const decimalPlaces = document.getElementById('decimalPlaces');
         const eaBasis = document.getElementById('eaBasis');
@@ -338,7 +347,17 @@
             }
         }
 
-        equationInput.addEventListener('input', updateDerivedPreview);
+        function refreshEquationInput() {
+            updateDerivedPreview();
+            clearEquationButton.hidden = equationInput.value.length === 0;
+        }
+
+        equationInput.addEventListener('input', refreshEquationInput);
+        clearEquationButton.addEventListener('click', () => {
+            equationInput.value = '';
+            refreshEquationInput();
+            equationInput.focus();
+        });
 
         document.querySelectorAll('.category-tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -363,7 +382,7 @@
                 const cursor = start + (marker < 0 ? insertion.length : marker);
                 input.focus();
                 input.setSelectionRange(cursor, cursor);
-                updateDerivedPreview();
+                refreshEquationInput();
             });
         });
 
