@@ -38,6 +38,9 @@
         .field { display: flex; flex-direction: column; gap: 7px; }
         .field.full { grid-column: 1 / -1; }
         label { font-weight: 600; font-size: .95rem; }
+        .equation-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .sample-button { padding: 6px 10px; color: #17456c; background: #e8f2fb; border: 1px solid #c9dff2; font-size: .84rem; }
+        .sample-button:hover { color: #123b5c; background: #d5e9f8; }
         input, select { width: 100%; padding: 11px 12px; border: 1px solid #bdc6d1; border-radius: 7px; font: inherit; background: #fff; }
         input:focus, select:focus { outline: 3px solid #bfdbfe; border-color: #2563eb; }
         .equation-input-wrap { position: relative; }
@@ -117,7 +120,10 @@
             <form id="calculatorForm">
                 <div class="grid">
                     <div class="field full">
-                        <label for="equation">Equation in x</label>
+                        <div class="equation-label-row">
+                            <label for="equation">Equation in x</label>
+                            <button id="loadSample" class="sample-button" type="button">Load Sample Example</button>
+                        </div>
                         <div class="equation-input-wrap">
                             <input id="equation" name="equation" type="text" required placeholder="e.g. x^3 - 2x - 5 = 0">
                             <button id="clearEquation" class="clear-equation" type="button" aria-label="Clear equation" title="Clear equation" hidden>&times;</button>
@@ -363,6 +369,26 @@
         clearEquationButton.addEventListener('click', () => {
             equationInput.value = '';
             refreshEquationInput();
+            equationInput.focus();
+        });
+        document.getElementById('loadSample').addEventListener('click', () => {
+            equationInput.value = 'x^3 - 2*x - 5 = 0';
+            document.getElementById('initialValue').value = '2';
+            decimalPlaces.value = '6';
+            eaBasis.value = 'function';
+            document.getElementById('maxIterations').value = '20';
+            document.getElementById('absoluteErrorTolerance').value = '0.001';
+            termination.value = 'max';
+            termination.dispatchEvent(new Event('change'));
+            updateEaHeading();
+            refreshEquationInput();
+            rows.replaceChildren();
+            solutions.replaceChildren();
+            resultsCard.hidden = true;
+            analysisCard.hidden = true;
+            solutionCard.hidden = true;
+            message.textContent = '';
+            message.className = '';
             equationInput.focus();
         });
 
