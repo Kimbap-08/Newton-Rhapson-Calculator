@@ -48,6 +48,10 @@
         .clear-equation { position: absolute; top: 50%; right: 8px; display: grid; width: 28px; height: 28px; padding: 0; place-items: center; transform: translateY(-50%); color: #64748b; background: transparent; border-radius: 50%; font: 400 1.35rem/1 Arial, sans-serif; }
         .clear-equation:hover { color: #1f2937; background: #e8edf3; }
         .clear-equation[hidden] { display: none; }
+        .initial-value-wrap { position: relative; }
+        .initial-value-wrap input { padding-right: 48px; }
+        .fraction-slash { position: absolute; top: 50%; right: 7px; display: grid; width: 34px; height: 34px; padding: 0; place-items: center; transform: translateY(-50%); color: #17456c; background: #e8f2fb; border: 1px solid #c9dff2; border-radius: 6px; font: 600 1rem 'Courier New', monospace; }
+        .fraction-slash:hover { background: #d5e9f8; }
         .function-tools { padding: 14px; border: 1px solid #e0e5eb; border-radius: 8px; background: #f8fafc; }
         .category-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
         .category-tab { padding: 8px 12px; color: #334155; background: #e8edf3; font-size: .9rem; }
@@ -192,7 +196,10 @@
                     </div>
                     <div class="field">
                         <label for="initialValue">Initial value x0</label>
-                        <input id="initialValue" type="text" inputmode="text" autocomplete="off" required placeholder="e.g. 2 or 1/2">
+                        <div class="initial-value-wrap">
+                            <input id="initialValue" type="text" inputmode="text" autocomplete="off" required placeholder="e.g. 2 or 1/2">
+                            <button id="insertFractionSlash" class="fraction-slash" type="button" aria-label="Insert fraction slash" title="Insert fraction slash">/</button>
+                        </div>
                     </div>
                     <div class="field">
                         <label for="decimalPlaces">Decimal places to display</label>
@@ -269,6 +276,7 @@
         const form = document.getElementById('calculatorForm');
         const equationInput = document.getElementById('equation');
         const clearEquationButton = document.getElementById('clearEquation');
+        const initialValueInput = document.getElementById('initialValue');
         const termination = document.getElementById('termination');
         const decimalPlaces = document.getElementById('decimalPlaces');
         const eaBasis = document.getElementById('eaBasis');
@@ -388,6 +396,12 @@
             equationInput.value = '';
             refreshEquationInput();
             equationInput.focus();
+        });
+        document.getElementById('insertFractionSlash').addEventListener('click', () => {
+            const start = initialValueInput.selectionStart ?? initialValueInput.value.length;
+            const end = initialValueInput.selectionEnd ?? start;
+            initialValueInput.setRangeText('/', start, end, 'end');
+            initialValueInput.focus();
         });
         document.getElementById('loadSample').addEventListener('click', () => {
             equationInput.value = 'x^3 - 2*x - 5 = 0';
