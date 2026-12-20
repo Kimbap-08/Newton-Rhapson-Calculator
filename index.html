@@ -304,6 +304,7 @@
         });
         updateEaHeading();
 
+        // Prepare the entered equation as a function whose root is zero.
         function normalizeEquation(raw) {
             let expression = raw.trim();
             expression = expression.replace(/^f\s*\(\s*x\s*\)\s*=/i, '');
@@ -322,6 +323,7 @@
             return expression.replace(/\blog\s*(?=\()/g, 'ln');
         }
 
+        // Compile the expression after translating the visible ln notation.
         function compileExpression(expression) {
             const node = math.parse(toMathJsExpression(expression));
             const symbols = node.filter(n => n.isSymbolNode).map(n => n.name);
@@ -344,6 +346,7 @@
             return /\.0+$/.test(fixed) ? fixed.replace(/\.0+$/, '') : fixed;
         }
 
+        // Accept a number or a fraction before passing x0 to the solver.
         function parseInitialValue(rawValue) {
             const text = rawValue.trim();
             if (!text) throw new Error('Enter a starting value x0.');
@@ -456,6 +459,7 @@
             document.getElementById('absoluteErrorField').hidden = termination.value !== 'absoluteError';
         });
 
+        // Validate the inputs, show the convergence check, and run Newton's method.
         form.addEventListener('submit', event => {
             event.preventDefault();
             rows.replaceChildren();
@@ -492,6 +496,7 @@
                 const d2fx0 = d2f.evaluate({ x });
                 if (![fx0, dfx0, d2fx0].every(Number.isFinite)) throw new Error('The equation or its derivatives are not finite at x0. Try a value in the function domain.');
                 const mode = termination.value;
+                // Evaluate the convergence ratio at the starting value.
                 const left = Math.abs(fx0 * d2fx0);
                 const right = Math.abs(dfx0) ** 2;
                 const ratio = right === 0 ? Infinity : left / right;
@@ -545,6 +550,7 @@
                 let resultMessage = '';
                 let previousEaValue = null;
                 const eaValueLabel = eaBasis.value === 'derivative' ? "f'(x0)" : 'f(x0)';
+                // Each pass records one estimate and applies the Newton update.
                 for (let n = 0; n < maxIterations; n++) {
                     const fx = f.evaluate({ x });
                     const dfx = df.evaluate({ x });
